@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tic-Tac-Toe (Max 3 Pieces)</title>
+  <link rel="stylesheet" href="./src/style.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap" rel="stylesheet">
+</head>
+<body>
+  <div id="app">
+    <h1>Tic-Tac-Toe (3-piece cap)</h1>
+    <div class="controls">
+      <button id="resetBtn" type="button" aria-label="Reset game">Reset</button>
+      <div id="status" role="status" aria-live="polite">Starting…</div>
+    </div>
+    <div id="board" class="board" aria-label="Tic Tac Toe board" role="grid" aria-rowcount="3" aria-colcount="3"></div>
+    <div class="legend">
+      <div class="legend-row">
+        <div class="legend-label">X age</div>
+        <div class="legend-swatches x">
+          <span></span><span></span><span></span>
+        </div>
+      </div>
+      <div class="legend-row">
+        <div class="legend-label">O age</div>
+        <div class="legend-swatches o">
+          <span></span><span></span><span></span>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script src="./dist/main.js" type="module"></script>
+</body>
+</html>
+
+

@@ -1,0 +1,16 @@
+{
+  "name": "ttt-3-piece",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p .",
+    "watch": "tsc -p . -w",
+    "serve": "npx --yes http-server -c-1 -p 5174 | cat"
+  },
+  "devDependencies": {
+    "typescript": "5.5.4",
+    "http-server": "14.1.1"
+  }
+}
+
+
