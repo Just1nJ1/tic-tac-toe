@@ -16,6 +16,26 @@
       <button id="resetBtn" type="button" aria-label="Reset game">Reset</button>
       <div id="status" role="status" aria-live="polite">Starting…</div>
     </div>
+    <section class="network-panel" aria-label="Network play options">
+      <div class="network-row">
+        <label for="serverUrl">Server URL</label>
+        <input id="serverUrl" name="serverUrl" type="text" value="ws://localhost:8765" autocomplete="off" spellcheck="false" />
+      </div>
+      <div class="network-row">
+        <label for="playerName">Display name</label>
+        <input id="playerName" name="playerName" type="text" placeholder="Player name" maxlength="20" autocomplete="off" />
+      </div>
+      <div class="network-actions">
+        <button id="connectBtn" type="button">Connect</button>
+        <button id="disconnectBtn" type="button" disabled>Disconnect</button>
+        <button id="localModeBtn" type="button" aria-label="Switch to offline play">Play Local</button>
+      </div>
+      <div class="network-meta">
+        <div id="networkStatus" role="status" aria-live="polite">Offline mode</div>
+        <div id="playerRole">You are playing locally</div>
+        <ul id="playerList" aria-label="Connected players"></ul>
+      </div>
+    </section>
     <div id="board" class="board" aria-label="Tic Tac Toe board" role="grid" aria-rowcount="3" aria-colcount="3"></div>
     <div class="legend">
       <div class="legend-row">

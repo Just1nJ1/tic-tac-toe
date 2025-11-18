@@ -43,6 +43,65 @@ h1 {
   margin-bottom: 16px;
 }
 
+.network-panel {
+  margin-bottom: 20px;
+  padding: 16px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.03);
+  display: grid;
+  gap: 12px;
+}
+
+.network-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.network-row label {
+  min-width: 110px;
+  color: var(--muted);
+}
+
+.network-row input {
+  flex: 1;
+  padding: 10px;
+  border-radius: 8px;
+  border: 1px solid #2c3a72;
+  background: #0f1733;
+  color: var(--text);
+  font-size: 14px;
+}
+
+.network-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.network-actions button {
+  flex: 1 1 150px;
+}
+
+.network-meta {
+  display: grid;
+  gap: 4px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+#playerList {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+}
+
+#playerList li {
+  padding: 2px 0;
+  color: var(--text);
+  font-size: 14px;
+}
+
 button {
   background: #1e2a57;
   color: var(--text);
@@ -53,6 +112,10 @@ button {
 }
 button:hover { background: #283674; }
 button:active { transform: translateY(1px); }
+button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
 
 .board {
   display: grid;

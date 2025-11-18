@@ -12,6 +12,21 @@ const ALL_LINES = [
 const root = document.getElementById('board');
 const statusEl = document.getElementById('status');
 const resetBtn = document.getElementById('resetBtn');
+const serverUrlInput = document.getElementById('serverUrl');
+const playerNameInput = document.getElementById('playerName');
+const connectBtn = document.getElementById('connectBtn');
+const disconnectBtn = document.getElementById('disconnectBtn');
+const localModeBtn = document.getElementById('localModeBtn');
+const networkStatusEl = document.getElementById('networkStatus');
+const playerRoleEl = document.getElementById('playerRole');
+const playerListEl = document.getElementById('playerList');
+let mode = 'local';
+let state = createInitialState();
+let socket = null;
+let myPlayer = null;
+let clientId = null;
+let players = [];
+let pendingConnection = false;
 function createInitialState() {
     return {
         board: Array(9).fill(null),
@@ -22,7 +37,6 @@ function createInitialState() {
         isDraw: false,
     };
 }
-let state = createInitialState();
 function idxToRowCol(index) {
     return { row: Math.floor(index / 3), col: index % 3 };
 }
@@ -49,14 +63,41 @@ function render() {
         }
         root.appendChild(cell);
     }
-    if (state.winner) {
-        setStatus(`Winner: ${state.winner}. Press Reset to play again.`);
-    }
-    else if (state.isDraw) {
-        setStatus('Draw. Press Reset to play again.');
+    if (mode === 'network') {
+        if (state.winner) {
+            const ending = state.winner === myPlayer
+                ? 'You win!'
+                : myPlayer
+                    ? `${state.winner} wins.`
+                    : `${state.winner} wins.`;
+            setStatus(`${ending} Ask host to reset or press Reset.`);
+        }
+        else if (state.isDraw) {
+            setStatus('Draw online game. Press Reset to start over.');
+        }
+        else if (!socket || socket.readyState !== WebSocket.OPEN) {
+            setStatus('Connecting to host…');
+        }
+        else if (!myPlayer) {
+            setStatus(`Spectating online. ${state.turn} to move.`);
+        }
+        else if (state.turn === myPlayer) {
+            setStatus(`Your turn (${myPlayer}). Click a free square.`);
+        }
+        else {
+            setStatus(`Waiting for ${state.turn} to play…`);
+        }
     }
     else {
-        setStatus(`Turn ${state.turnNumber}: ${state.turn} to move`);
+        if (state.winner) {
+            setStatus(`Winner: ${state.winner}. Press Reset to play again.`);
+        }
+        else if (state.isDraw) {
+            setStatus('Draw. Press Reset to play again.');
+        }
+        else {
+            setStatus(`Turn ${state.turnNumber}: ${state.turn} to move`);
+        }
     }
 }
 function getAgeRank(piece) {
@@ -71,15 +112,28 @@ function getAgeRank(piece) {
 function onCellClick(index) {
     if (state.winner || state.isDraw)
         return;
-    const existing = state.board[index];
-    if (existing)
+    if (state.board[index])
         return; // cannot place on occupied cell
-    placePiece(index, state.turn);
-    checkOutcome();
-    if (!state.winner && !state.isDraw) {
-        state.turn = state.turn === 'X' ? 'O' : 'X';
+    if (mode === 'local') {
+        placePiece(index, state.turn);
+        checkOutcome();
+        if (!state.winner && !state.isDraw) {
+            state.turn = state.turn === 'X' ? 'O' : 'X';
+        }
+        render();
+        return;
     }
-    render();
+    if (!socket || socket.readyState !== WebSocket.OPEN)
+        return;
+    if (!myPlayer) {
+        setNetworkStatus('You are spectating. Wait for a seat to open.');
+        return;
+    }
+    if (state.turn !== myPlayer) {
+        setNetworkStatus(`Not your turn. Waiting for ${state.turn}.`);
+        return;
+    }
+    sendToServer({ type: 'make_move', index });
 }
 function placePiece(index, player) {
     const turnStamp = state.turnNumber++;
@@ -111,9 +165,186 @@ function checkOutcome() {
         state.isDraw = true;
     }
 }
-function reset() {
+function resetGame() {
+    if (mode === 'network' && socket && socket.readyState === WebSocket.OPEN) {
+        sendToServer({ type: 'reset' });
+        return;
+    }
     state = createInitialState();
     render();
 }
-resetBtn.addEventListener('click', reset);
+function connectToServer() {
+    const url = serverUrlInput.value.trim();
+    if (!url) {
+        setNetworkStatus('Enter a server URL to connect.');
+        return;
+    }
+    if (socket && socket.readyState === WebSocket.OPEN) {
+        setNetworkStatus('Already connected.');
+        return;
+    }
+    try {
+        socket = new WebSocket(url);
+    }
+    catch (err) {
+        console.error('Failed to open socket', err);
+        setNetworkStatus('Invalid WebSocket URL');
+        return;
+    }
+    mode = 'network';
+    pendingConnection = true;
+    setNetworkStatus('Connecting…');
+    updateControls();
+    socket.addEventListener('open', handleSocketOpen);
+    socket.addEventListener('close', handleSocketClose);
+    socket.addEventListener('error', handleSocketError);
+    socket.addEventListener('message', handleSocketMessage);
+}
+function handleSocketOpen() {
+    pendingConnection = false;
+    updateControls();
+    const submittedName = playerNameInput.value.trim();
+    const defaultName = `Player-${Math.floor(Math.random() * 999)}`;
+    sendToServer({ type: 'join', name: submittedName || defaultName });
+    setNetworkStatus('Connected. Waiting for host…');
+}
+function handleSocketClose(ev) {
+    if (mode !== 'network')
+        return;
+    const reason = ev.reason || 'Connection closed.';
+    setNetworkStatus(reason);
+    switchToLocalMode({ shouldReset: true, reason: 'Offline mode' });
+}
+function handleSocketError() {
+    if (mode !== 'network')
+        return;
+    setNetworkStatus('WebSocket error. Falling back to local play.');
+    switchToLocalMode({ shouldReset: true, reason: 'Offline mode' });
+}
+function handleSocketMessage(ev) {
+    try {
+        const payload = JSON.parse(ev.data);
+        switch (payload.type) {
+            case 'welcome':
+                clientId = payload.you.id;
+                myPlayer = payload.you.player;
+                players = payload.players;
+                applyServerState(payload.state);
+                if (payload.message) {
+                    setNetworkStatus(payload.message);
+                }
+                else {
+                    setNetworkStatus(myPlayer ? `Connected as ${myPlayer}` : 'Spectating online game');
+                }
+                updatePlayerList();
+                break;
+            case 'state':
+                applyServerState(payload.state);
+                break;
+            case 'players':
+                players = payload.players;
+                updatePlayerList();
+                break;
+            case 'info':
+                setNetworkStatus(payload.message);
+                break;
+            case 'error':
+                setNetworkStatus(`Error: ${payload.message}`);
+                break;
+            default:
+                break;
+        }
+    }
+    catch (err) {
+        console.error('Bad message from server', err);
+    }
+}
+function sendToServer(msg) {
+    if (!socket || socket.readyState !== WebSocket.OPEN)
+        return;
+    socket.send(JSON.stringify(msg));
+}
+function applyServerState(payload) {
+    // Clone to avoid accidental mutation of shared references
+    const board = payload.board.map(piece => (piece ? { ...piece } : null));
+    const piecesByPlayer = {
+        X: payload.piecesByPlayer.X.map(p => ({ ...p })),
+        O: payload.piecesByPlayer.O.map(p => ({ ...p })),
+    };
+    state = {
+        board,
+        turn: payload.turn,
+        turnNumber: payload.turnNumber,
+        piecesByPlayer,
+        winner: payload.winner,
+        isDraw: payload.isDraw,
+    };
+    render();
+}
+function updatePlayerList() {
+    playerListEl.innerHTML = '';
+    if (mode === 'local') {
+        const li = document.createElement('li');
+        li.textContent = 'Offline mode: invite friends by sharing the host URL.';
+        playerListEl.appendChild(li);
+        playerRoleEl.textContent = 'You are playing locally';
+        return;
+    }
+    if (!players.length) {
+        const li = document.createElement('li');
+        li.textContent = 'No players connected yet.';
+        playerListEl.appendChild(li);
+    }
+    else {
+        for (const player of players) {
+            const li = document.createElement('li');
+            const badge = player.player ?? '–';
+            const you = player.id === clientId ? ' (you)' : '';
+            li.textContent = `${badge} · ${player.name}${you}`;
+            playerListEl.appendChild(li);
+        }
+    }
+    playerRoleEl.textContent = myPlayer ? `You are ${myPlayer}` : 'You are spectating';
+}
+function setNetworkStatus(msg) {
+    networkStatusEl.textContent = msg;
+}
+function switchToLocalMode(options) {
+    if (socket) {
+        socket.close();
+    }
+    socket = null;
+    pendingConnection = false;
+    mode = 'local';
+    myPlayer = null;
+    clientId = null;
+    players = [];
+    setNetworkStatus(options?.reason ?? 'Offline mode');
+    if (options?.shouldReset ?? true) {
+        state = createInitialState();
+        render();
+    }
+    else {
+        render();
+    }
+    updatePlayerList();
+    updateControls();
+}
+function updateControls() {
+    const connected = socket?.readyState === WebSocket.OPEN;
+    const connecting = socket?.readyState === WebSocket.CONNECTING || pendingConnection;
+    connectBtn.disabled = Boolean(connecting || connected);
+    disconnectBtn.disabled = !(connecting || connected);
+    localModeBtn.disabled = mode === 'local';
+}
+resetBtn.addEventListener('click', resetGame);
+connectBtn.addEventListener('click', connectToServer);
+disconnectBtn.addEventListener('click', () => {
+    switchToLocalMode({ shouldReset: true, reason: 'Offline mode' });
+});
+localModeBtn.addEventListener('click', () => {
+    switchToLocalMode({ shouldReset: true, reason: 'Offline mode' });
+});
+updatePlayerList();
+updateControls();
 render();
