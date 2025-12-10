@@ -12,25 +12,91 @@
 <body>
   <div id="app">
     <h1>Tic-Tac-Toe (3-piece cap)</h1>
-    <div class="controls">
-      <button id="resetBtn" type="button" aria-label="Reset game">Reset</button>
-      <div id="status" role="status" aria-live="polite">Starting…</div>
-    </div>
-    <div id="board" class="board" aria-label="Tic Tac Toe board" role="grid" aria-rowcount="3" aria-colcount="3"></div>
-    <div class="legend">
-      <div class="legend-row">
-        <div class="legend-label">X age</div>
-        <div class="legend-swatches x">
-          <span></span><span></span><span></span>
+
+    <section id="homeView" class="view">
+      <p class="subtitle">Pick a mode to get started.</p>
+      <div class="home-grid">
+        <button id="localGameBtn" class="mode-card" type="button">
+          <span class="mode-eyebrow">Local</span>
+          <span class="mode-title">Local Game</span>
+          <span class="mode-copy">Pass-and-play with someone nearby.</span>
+        </button>
+
+        <div id="aiCard" class="mode-card ai-card" data-open="false">
+          <div class="ai-card-header">
+            <div>
+              <span class="mode-eyebrow">Challenge</span>
+              <span class="mode-title">Versus AI</span>
+              <span class="mode-copy">Press to choose a difficulty.</span>
+            </div>
+            <button id="aiModeBtn" type="button" aria-expanded="false">
+              Choose
+            </button>
+          </div>
+          <div id="aiDifficultyPanel" class="ai-difficulty" aria-hidden="true">
+            <p>Select a difficulty</p>
+            <div class="difficulty-buttons">
+              <button type="button" data-ai-difficulty="easy">Easy</button>
+              <button type="button" data-ai-difficulty="medium">Medium</button>
+              <button type="button" data-ai-difficulty="hard">Hard</button>
+            </div>
+          </div>
+        </div>
+
+        <button id="networkBtn" class="mode-card" type="button">
+          <span class="mode-eyebrow">Online</span>
+          <span class="mode-title">Network</span>
+          <span class="mode-copy">Mock lobby UI for creating or joining rooms.</span>
+        </button>
+      </div>
+    </section>
+
+    <section id="gameView" class="view hidden">
+      <div class="view-header">
+        <button id="homeFromGameBtn" type="button" class="ghost-btn">← Home</button>
+        <div class="view-tags">
+          <span id="modeLabel" class="badge">Local match</span>
+          <span id="difficultyLabel" class="badge badge-accent hidden">Medium AI</span>
         </div>
       </div>
-      <div class="legend-row">
-        <div class="legend-label">O age</div>
-        <div class="legend-swatches o">
-          <span></span><span></span><span></span>
+
+      <div class="controls">
+        <button id="resetBtn" type="button" aria-label="Reset game">Reset</button>
+        <div id="status" role="status" aria-live="polite">Starting…</div>
+      </div>
+      <div id="board" class="board" aria-label="Tic Tac Toe board" role="grid" aria-rowcount="3" aria-colcount="3"></div>
+      <div class="legend">
+        <div class="legend-row">
+          <div class="legend-label">X age</div>
+          <div class="legend-swatches x">
+            <span></span><span></span><span></span>
+          </div>
+        </div>
+        <div class="legend-row">
+          <div class="legend-label">O age</div>
+          <div class="legend-swatches o">
+            <span></span><span></span><span></span>
+          </div>
         </div>
       </div>
-    </div>
+    </section>
+
+    <section id="networkView" class="view hidden">
+      <div class="view-header">
+        <button id="homeFromNetworkBtn" type="button" class="ghost-btn">← Home</button>
+        <div>
+          <h2>Network lobby</h2>
+          <p class="subtitle">This is a mock interface—no connectivity yet.</p>
+        </div>
+      </div>
+      <div class="network-panel">
+        <button id="createRoomBtn" type="button">Create Room</button>
+        <label for="roomInput">Room number</label>
+        <input id="roomInput" type="text" placeholder="Enter room code">
+        <button id="connectBtn" type="button">Connect</button>
+        <p id="networkStatus" class="network-status">No network action yet.</p>
+      </div>
+    </section>
   </div>
   <script src="./dist/main.js" type="module"></script>
 </body>
