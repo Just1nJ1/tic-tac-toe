@@ -181,10 +181,7 @@ function cloneState(source: GameState): GameState {
     board: source.board.map(piece => (piece ? { ...piece } : null)),
     turn: source.turn,
     turnNumber: source.turnNumber,
-    piecesByPlayer: {
-      X: source.piecesByPlayer.X.map(p => ({ ...p })),
-      O: source.piecesByPlayer.O.map(p => ({ ...p })),
-    },
+    piecesByPlayer: { ...source.piecesByPlayer },
     winner: source.winner,
     isDraw: source.isDraw,
   };
